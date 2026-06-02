@@ -15,7 +15,7 @@ async function callGemini(apiKey: string, model: string, prompt: string): Promis
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.7,
-        maxOutputTokens: 8192,
+        maxOutputTokens: 16384,
         responseMimeType: "application/json",
       },
     }),
@@ -39,7 +39,7 @@ async function callOpenAI(apiKey: string, model: string, prompt: string): Promis
     body: JSON.stringify({
       model,
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 8192,
+      max_tokens: 16384,
       temperature: 0.7,
       response_format: { type: "json_object" },
     }),
@@ -53,14 +53,127 @@ async function callOpenAI(apiKey: string, model: string, prompt: string): Promis
   return data.choices?.[0]?.message?.content || "";
 }
 
+// Close any unclosed strings, arrays, and objects so truncated JSON can be parsed.
+function closeTruncatedJson(text: string): string {
+  // Remove trailing incomplete property/value (everything after the last complete value)
+  // Strategy: walk backwards from the end to find a safe cut point, then close open structures.
+  let inString = false;
+  let escape = false;
+  const stack: string[] = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (escape) { escape = false; continue; }
+    if (ch === '\\' && inString) { escape = true; continue; }
+    if (ch === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (ch === '{' || ch === '[') stack.push(ch);
+    else if (ch === '}' || ch === ']') stack.pop();
+  }
+
+  if (inString) {
+    // Close the open string, then close structures
+    text += '"';
+  }
+
+  // Remove trailing comma before we close
+  text = text.replace(/,\s*$/, '');
+
+  // Close open structures in reverse
+  for (let i = stack.length - 1; i >= 0; i--) {
+    text += stack[i] === '{' ? '}' : ']';
+  }
+
+  return text;
+}
+
 function repairJson(text: string): unknown {
   text = text.trim();
+
+  // Strip markdown fences
   const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
-  if (fenceMatch) text = fenceMatch[1];
-  const start = text.search(/[\[{]/);
+  if (fenceMatch) text = fenceMatch[1].trim();
+
+  // Find the JSON start
+  const start = text.search(/[{[]/);
   if (start > 0) text = text.slice(start);
+
+  // Remove trailing commas before closing brackets (common LLM artifact)
   text = text.replace(/,\s*([}\]])/g, "$1");
-  return JSON.parse(text);
+
+  // Try direct parse first
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    // Fall through to repair
+  }
+
+  // Attempt to close truncated JSON and retry
+  const repaired = closeTruncatedJson(text);
+  try {
+    return JSON.parse(repaired);
+  } catch (_) {
+    // Fall through to partial extraction
+  }
+
+  // Last resort: extract individual fields with regex so we never throw
+  return extractFieldsFromPartialJson(text);
+}
+
+// Pull out top-level string/array fields from malformed JSON using regex.
+// This lets us recover the article content even when the JSON envelope is broken.
+function extractFieldsFromPartialJson(text: string): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+
+  const strField = (key: string) => {
+    const m = text.match(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+    return m ? m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : "";
+  };
+
+  const arrField = (key: string): string[] => {
+    const m = text.match(new RegExp(`"${key}"\\s*:\\s*\\[([\\s\\S]*?)\\]`));
+    if (!m) return [];
+    return [...m[1].matchAll(/"((?:[^"\\\\]|\\\\.)*)"/g)].map((x) => x[1]);
+  };
+
+  result.title = strField("title");
+  result.slug = strField("slug");
+  result.meta_title = strField("meta_title");
+  result.meta_description = strField("meta_description");
+  result.primary_keyword = strField("primary_keyword");
+  result.secondary_keywords = arrField("secondary_keywords");
+  result.hook = strField("hook");
+  result.intro = strField("intro");
+  result.conclusion = strField("conclusion");
+  result.cta = strField("cta");
+  result.markdown = strField("markdown");
+  result.internal_link_suggestions = arrField("internal_link_suggestions");
+  result.external_reference_suggestions = arrField("external_reference_suggestions");
+  result.image_prompt_suggestions = arrField("image_prompt_suggestions");
+  result.schema_suggestions = arrField("schema_suggestions");
+
+  // Sections: extract as many complete section objects as possible
+  const sectionsMatch = text.match(/"sections"\s*:\s*\[([\s\S]*)/);
+  if (sectionsMatch) {
+    const sectionMatches = [...sectionsMatch[1].matchAll(/\{[^{}]*"heading"\s*:\s*"([^"]*)"[^{}]*"level"\s*:\s*(\d)[^{}]*"content"\s*:\s*"((?:[^"\\]|\\.)*)"/g)];
+    result.sections = sectionMatches.map((m) => ({
+      heading: m[1],
+      level: Number(m[2]),
+      content: m[3].replace(/\\n/g, '\n').replace(/\\"/g, '"'),
+    }));
+  }
+
+  // FAQ: extract complete pairs
+  const faqMatch = text.match(/"faq"\s*:\s*\[([\s\S]*)/);
+  if (faqMatch) {
+    const faqMatches = [...faqMatch[1].matchAll(/\{[^{}]*"question"\s*:\s*"([^"]*)"[^{}]*"answer"\s*:\s*"((?:[^"\\]|\\.)*)"/g)];
+    result.faq = faqMatches.map((m) => ({
+      question: m[1],
+      answer: m[2].replace(/\\n/g, '\n').replace(/\\"/g, '"'),
+    }));
+  }
+
+  return result;
 }
 
 function buildWriterPrompt(extractor: Record<string, unknown>, idea: Record<string, unknown>): string {
