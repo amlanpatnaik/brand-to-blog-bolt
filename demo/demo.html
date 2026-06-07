@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AIBuddy — Brand to Blog Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cosmic-bg: #020617;
+    --cyan: #06b6d4;
+    --cyan-dark: #0891b2;
+    --cyan-glow: rgba(6,182,212,0.4);
+    --glass: rgba(255,255,255,0.04);
+    --glass-border: rgba(255,255,255,0.08);
+    --glass-accent: rgba(6,182,212,0.06);
+    --glass-accent-border: rgba(6,182,212,0.2);
+  }
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body {
+    background: #020617;
+    color: #f8fafc;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- KEYFRAMES ---- */
+  @keyframes twinkle { 0%,100%{opacity:.15;transform:scale(.8)} 50%{opacity:1;transform:scale(1.2)} }
+  @keyframes nebula-drift {
+    0%{transform:translate(0,0)scale(1);opacity:.3}
+    33%{transform:translate(40px,-30px)scale(1.08);opacity:.5}
+    66%{transform:translate(-20px,20px)scale(.95);opacity:.35}
+    100%{transform:translate(0,0)scale(1);opacity:.3}
+  }
+  @keyframes fade-in-up { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fade-in { from{opacity:0} to{opacity:1} }
+  @keyframes slide-in-right { from{opacity:0;transform:translateX(24px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes orbit { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes orbit-rev { from{transform:rotate(360deg)} to{transform:rotate(0deg)} }
+  @keyframes pulse-glow {
+    0%,100%{box-shadow:0 0 8px rgba(6,182,212,.4),0 0 24px rgba(6,182,212,.2)}
+    50%{box-shadow:0 0 20px rgba(6,182,212,.8),0 0 48px rgba(6,182,212,.4),0 0 80px rgba(6,182,212,.15)}
+  }
+  @keyframes shimmer {
+    0%{background-position:-200% 0}100%{background-position:200% 0}
+  }
+  @keyframes typing { from{width:0} to{width:100%} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  @keyframes scale-in { from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)} }
+  @keyframes progress-bar { from{width:0%} to{width:100%} }
+
+  .anim-fade-in-up { animation: fade-in-up .5s ease-out forwards; }
+  .anim-fade-in { animation: fade-in .4s ease-out forwards; }
+  .anim-slide-right { animation: slide-in-right .4s ease-out forwards; }
+  .anim-scale-in { animation: scale-in .35s ease-out forwards; }
+
+  /* ---- STAR FIELD ---- */
+  .star-field { position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden; }
+  .star-field::before { content:'';position:absolute;inset:0;background:#020617; }
+  .nebula { position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none; }
+  .star { position:absolute;border-radius:50%;background:white; }
+
+  /* ---- LAYOUT ---- */
+  .phase { display:none;position:relative;z-index:10; }
+  .phase.active { display:block; }
+
+  /* ---- NAV ---- */
+  nav {
+    position:sticky;top:0;z-index:40;
+    background:rgba(2,6,23,.8);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+    height:56px;display:flex;align-items:center;
+  }
+  .nav-inner { max-width:1280px;margin:0 auto;padding:0 24px;width:100%;display:flex;align-items:center;justify-content:space-between; }
+  .logo { display:flex;align-items:center;gap:10px;text-decoration:none; }
+  .logo-icon { width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#06b6d4,#0891b2);display:flex;align-items:center;justify-content:center; }
+  .logo-name { font-weight:700;font-size:18px;color:white;line-height:1; }
+  .logo-sub { font-size:11px;color:#475569;line-height:1;margin-top:2px; }
+  .nav-badge { display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2); }
+  .nav-dot { width:6px;height:6px;border-radius:50%;background:#22d3ee;animation:twinkle 2s ease-in-out infinite; }
+
+  /* ---- PHASE PROGRESS ---- */
+  .phase-bar { display:flex;align-items:center;gap:8px; }
+  .phase-step { display:flex;align-items:center;gap:6px; }
+  .phase-dot-sm { width:8px;height:8px;border-radius:50%; }
+  .phase-dot-sm.active { background:#06b6d4;box-shadow:0 0 8px rgba(6,182,212,.8); }
+  .phase-dot-sm.done { background:#0891b2; }
+  .phase-dot-sm.future { background:#1e293b; }
+  .phase-label-sm { font-size:12px;font-weight:500; }
+  .phase-label-sm.active { color:#22d3ee; }
+  .phase-label-sm.done { color:#475569; }
+  .phase-label-sm.future { color:#1e293b; }
+  .phase-line { width:32px;height:1px; }
+  .phase-line.done { background:#0891b2; }
+  .phase-line.future { background:#1e293b; }
+
+  /* ---- GLASS PANEL ---- */
+  .glass-panel {
+    background:var(--glass);
+    backdrop-filter:blur(16px);
+    border:1px solid var(--glass-border);
+    border-radius:16px;
+  }
+  .glass-accent {
+    background:var(--glass-accent);
+    backdrop-filter:blur(16px);
+    border:1px solid var(--glass-accent-border);
+    border-radius:16px;
+  }
+
+  /* ---- GRADIENT TEXT ---- */
+  .gradient-text {
+    background:linear-gradient(135deg,#06b6d4,#0891b2,#22d3ee);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+
+  /* ---- CHIPS ---- */
+  .chip { display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid; }
+  .chip-cyan { background:rgba(6,182,212,.1);color:#22d3ee;border-color:rgba(6,182,212,.2); }
+  .chip-slate { background:rgba(100,116,139,.1);color:#94a3b8;border-color:rgba(100,116,139,.2); }
+  .chip-teal { background:rgba(20,184,166,.1);color:#2dd4bf;border-color:rgba(20,184,166,.2); }
+  .chip-amber { background:rgba(245,158,11,.1);color:#fbbf24;border-color:rgba(245,158,11,.2); }
+  .chip-green { background:rgba(34,197,94,.1);color:#4ade80;border-color:rgba(34,197,94,.2); }
+
+  /* ---- BUTTONS ---- */
+  .btn-cosmic {
+    background:linear-gradient(135deg,#06b6d4,#0891b2);
+    color:white;font-weight:600;border:none;cursor:pointer;
+    animation:pulse-glow 2.5s ease-in-out infinite;
+    transition:all .2s;
+  }
+  .btn-cosmic:hover { background:linear-gradient(135deg,#22d3ee,#06b6d4); }
+
+  .btn-outline {
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    color:#94a3b8;cursor:pointer;transition:all .2s;
+  }
+  .btn-outline:hover { background:rgba(255,255,255,.1);color:white; }
+
+  /* ---- HERO PHASE ---- */
+  #hero { min-height:calc(100vh - 56px);display:flex;align-items:center;padding:48px 24px; }
+  .hero-grid { max-width:1280px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center; }
+  h1 { font-size:48px;font-weight:700;line-height:1.1;color:white;margin-bottom:16px; }
+  .feature-pills { display:flex;flex-wrap:wrap;gap:12px;margin-bottom:32px; }
+  .pill { display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2); }
+  .pill-dot { width:6px;height:6px;border-radius:50%;background:#22d3ee;animation:twinkle 2s ease-in-out infinite; }
+  .pill-text { color:#67e8f9;font-size:14px;font-weight:500; }
+  .steps { display:flex;flex-direction:column;gap:12px; }
+  .step { display:flex;align-items:center;gap:12px; }
+  .step-num { width:28px;height:28px;border-radius:50%;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#22d3ee;flex-shrink:0; }
+
+  /* ---- FORM PANEL ---- */
+  .form-panel { padding:32px; }
+  .form-label { display:block;font-size:11px;font-weight:500;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px; }
+  .form-input {
+    width:100%;padding:12px 40px 12px 40px;border-radius:12px;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.1);color:white;font-size:14px;font-family:inherit;
+    outline:none;transition:all .2s;
+  }
+  .form-input.focused { border-color:rgba(6,182,212,.5);background:rgba(6,182,212,.05); }
+  .input-wrap { position:relative;margin-bottom:20px; }
+  .input-icon { position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#475569; }
+  .input-check { position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#4ade80; }
+  .provider-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px; }
+  .provider-card { padding:12px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);cursor:pointer;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:6px; }
+  .provider-card.selected { background:rgba(6,182,212,.1);border-color:rgba(6,182,212,.4);color:#67e8f9; }
+  .provider-card.selected .provider-icon { color:#22d3ee; }
+  .provider-title { font-size:12px;font-weight:600;color:white; }
+  .provider-desc { font-size:10px;color:#64748b; }
+  .api-key-row { margin-bottom:20px; }
+  .api-key-input { width:100%;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:white;font-size:13px;font-family:monospace;outline:none; }
+  .key-note { font-size:11px;color:#334155;margin-top:6px; }
+  .model-row { display:flex;align-items:center;gap:8px;margin-bottom:20px; }
+  .model-badge { font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#64748b; }
+
+  /* ---- LOADING OVERLAY ---- */
+  #loading {
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(2,6,23,.9);backdrop-filter:blur(8px);
+  }
+  .loading-content { display:flex;flex-direction:column;align-items:center;gap:32px;text-align:center;padding:32px; }
+  .orbit-wrap { position:relative;width:100px;height:100px;display:flex;align-items:center;justify-content:center; }
+  .orbit-ring { position:absolute;border-radius:50%;border:1px solid transparent; }
+  .orbit-ring.r1 { width:96px;height:96px;border-color:rgba(6,182,212,.3);border-top-color:rgba(6,182,212,.8);animation:orbit 1.2s linear infinite; }
+  .orbit-ring.r2 { width:72px;height:72px;border-color:rgba(6,182,212,.2);border-right-color:rgba(6,182,212,.6);animation:orbit-rev 1.8s linear infinite; }
+  .orbit-ring.r3 { width:48px;height:48px;border-color:rgba(6,182,212,.15);border-top-color:rgba(6,182,212,.5);animation:orbit .8s linear infinite; }
+  .loading-title { font-size:22px;font-weight:700;color:white;margin-bottom:8px; }
+  .loading-phase { font-size:13px;font-weight:500;color:#22d3ee;margin-bottom:4px; }
+  .loading-msg { font-size:13px;color:#475569; }
+  .progress-dots { display:flex;gap:8px;margin-top:8px; }
+  .progress-dot { width:6px;height:6px;border-radius:50%;background:#06b6d4;opacity:.6; }
+
+  /* ---- EXTRACTOR PHASE ---- */
+  .section-header { display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:32px;gap:16px; }
+  .section-title { font-size:28px;font-weight:700;color:white;margin-bottom:4px; }
+  .section-sub { font-size:14px;color:#64748b; }
+  .model-tag { display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);white-space:nowrap; }
+  .info-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px; }
+  .info-card { padding:20px; }
+  .card-icon-row { display:flex;align-items:center;gap:8px;margin-bottom:12px; }
+  .card-icon { color:#22d3ee; }
+  .card-title { font-size:13px;font-weight:600;color:white; }
+  .tag-cloud { display:flex;flex-wrap:wrap;gap:6px; }
+  .bullet-list { display:flex;flex-direction:column;gap:6px; }
+  .bullet-item { display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#cbd5e1; }
+  .bullet-dot { width:6px;height:6px;border-radius:50%;background:#06b6d4;margin-top:5px;flex-shrink:0; }
+
+  /* ---- KEYWORD ADD ROW ---- */
+  .keyword-row { display:flex;align-items:center;gap:8px;margin-bottom:20px; }
+  .kw-input { flex:1;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:white;font-size:13px;font-family:inherit;outline:none; }
+  .kw-btn { padding:10px 16px;border-radius:10px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);color:#22d3ee;cursor:pointer;font-size:13px;font-weight:500; }
+
+  /* ---- ARCHITECT PHASE ---- */
+  .idea-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px; }
+  .idea-card { padding:20px;cursor:pointer;transition:all .25s;border:1px solid rgba(255,255,255,.08); border-radius:16px; background:rgba(255,255,255,.03); }
+  .idea-card:hover { border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.04);transform:translateY(-2px); }
+  .idea-card.selected { border-color:rgba(6,182,212,.5);background:rgba(6,182,212,.08); }
+  .idea-num { font-size:11px;font-weight:700;color:#475569;margin-bottom:6px; }
+  .idea-title { font-size:14px;font-weight:600;color:white;margin-bottom:8px;line-height:1.4; }
+  .idea-meta { display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px; }
+  .idea-desc { font-size:12px;color:#475569;line-height:1.5; }
+
+  /* ---- WRITER PHASE ---- */
+  .article-header { margin-bottom:24px; }
+  .article-meta { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px; }
+  .score-bar { height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden; }
+  .score-fill { height:100%;border-radius:3px;background:linear-gradient(90deg,#06b6d4,#22d3ee); }
+  .article-body { background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:24px;font-size:14px;line-height:1.8;color:#cbd5e1;max-height:480px;overflow-y:auto; }
+  .article-body h2 { font-size:18px;font-weight:700;color:white;margin:20px 0 10px; }
+  .article-body h3 { font-size:15px;font-weight:600;color:#e2e8f0;margin:14px 0 8px; }
+  .article-body p { margin-bottom:12px; }
+  .article-body ul { padding-left:20px;margin-bottom:12px; }
+  .article-body li { margin-bottom:6px; }
+  .article-body strong { color:#e2e8f0; }
+  .action-row { display:flex;align-items:center;gap:12px;margin-top:20px; }
+  .action-btn { display:flex;align-items:center;gap:6px;padding:10px 16px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#94a3b8;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s; }
+  .action-btn:hover { background:rgba(255,255,255,.1);color:white; }
+  .action-btn.primary { background:linear-gradient(135deg,#06b6d4,#0891b2);color:white;border:none; }
+
+  /* ---- SVG ICONS ---- */
+  svg { display:inline-block;vertical-align:middle; }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:rgba(255,255,255,.02); }
+  ::-webkit-scrollbar-thumb { background:rgba(6,182,212,.3);border-radius:3px; }
+
+  /* ---- TYPING CURSOR ---- */
+  .typing-cursor::after { content:'|';animation:blink 1s step-end infinite;color:#06b6d4; }
+
+  /* ---- CONTINUE BTN ---- */
+  .continue-btn { width:100%;padding:14px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer; }
+</style>
+</head>
+<body>
+
+<!-- STAR FIELD -->
+<div class="star-field" id="stars"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div>
+        <div class="logo-name">AIBuddy</div>
+        <div class="logo-sub">AI Content Pipeline</div>
+      </div>
+    </div>
+    <div id="nav-right" class="nav-badge" style="display:none">
+      <div class="nav-dot"></div>
+      <span style="font-size:12px;font-weight:500;color:#22d3ee" id="nav-model-label">Gemini Flash · gemini-2.0-flash</span>
+    </div>
+  </div>
+</nav>
+
+<!-- LOADING OVERLAY -->
+<div id="loading" style="display:none">
+  <div class="loading-content">
+    <div class="orbit-wrap">
+      <div class="orbit-ring r1"></div>
+      <div class="orbit-ring r2"></div>
+      <div class="orbit-ring r3"></div>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div>
+      <div class="loading-title">Your AIBuddy is Working On Your Request</div>
+      <div class="loading-phase" id="loading-phase">Brand Extraction</div>
+    </div>
+    <div class="loading-msg" id="loading-msg">Scanning destination domain...</div>
+    <div class="progress-dots">
+      <div class="progress-dot" style="animation:twinkle 1.4s ease-in-out infinite;animation-delay:0s"></div>
+      <div class="progress-dot" style="animation:twinkle 1.4s ease-in-out infinite;animation-delay:.28s"></div>
+      <div class="progress-dot" style="animation:twinkle 1.4s ease-in-out infinite;animation-delay:.56s"></div>
+      <div class="progress-dot" style="animation:twinkle 1.4s ease-in-out infinite;animation-delay:.84s"></div>
+      <div class="progress-dot" style="animation:twinkle 1.4s ease-in-out infinite;animation-delay:1.12s"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PHASE 1: HERO ==================== -->
+<section id="phase-hero" class="phase active">
+  <div id="hero">
+    <div class="hero-grid">
+      <!-- Left -->
+      <div class="anim-fade-in-up">
+        <div class="phase-bar" style="margin-bottom:24px">
+          <div class="phase-step">
+            <div class="phase-dot-sm active"></div>
+            <span class="phase-label-sm active">Setup</span>
+          </div>
+          <div class="phase-line future"></div>
+          <div class="phase-step">
+            <div class="phase-dot-sm future"></div>
+            <span class="phase-label-sm future">Extract</span>
+          </div>
+          <div class="phase-line future"></div>
+          <div class="phase-step">
+            <div class="phase-dot-sm future"></div>
+            <span class="phase-label-sm future">Architect</span>
+          </div>
+          <div class="phase-line future"></div>
+          <div class="phase-step">
+            <div class="phase-dot-sm future"></div>
+            <span class="phase-label-sm future">Write</span>
+          </div>
+        </div>
+        <h1>From URL to <span class="gradient-text">Ranking-Ready</span><br>Content</h1>
+        <p style="color:#64748b;font-size:17px;margin-bottom:32px;line-height:1.7">AIBuddy analyzes your brand URL, architects a content strategy, and writes fully SEO-optimized blog articles — all in minutes.</p>
+        <div class="feature-pills">
+          <div class="pill"><div class="pill-dot"></div><span class="pill-text">Brand Extraction</span></div>
+          <div class="pill"><div class="pill-dot"></div><span class="pill-text">Blog Architecture</span></div>
+          <div class="pill"><div class="pill-dot"></div><span class="pill-text">SEO Writing</span></div>
+        </div>
+        <div class="steps">
+          <div class="step"><div class="step-num">01</div><span style="color:#64748b;font-size:14px">Paste your brand URL</span></div>
+          <div class="step"><div class="step-num">02</div><span style="color:#64748b;font-size:14px">Choose your AI provider</span></div>
+          <div class="step"><div class="step-num">03</div><span style="color:#64748b;font-size:14px">Get ranking-ready content</span></div>
+        </div>
+      </div>
+      <!-- Right — form -->
+      <div class="glass-panel form-panel anim-slide-right" style="animation-delay:.1s">
+        <h2 style="color:white;font-size:18px;font-weight:600;margin-bottom:20px">Analyze Your Brand</h2>
+        <label class="form-label">Brand URL</label>
+        <div class="input-wrap">
+          <span class="input-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </span>
+          <input id="url-input" class="form-input" type="text" placeholder="https://yourcompany.com" value="" />
+          <span class="input-check" id="url-check" style="display:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+        </div>
+        <label class="form-label">AI Provider</label>
+        <div class="provider-grid" style="margin-bottom:20px">
+          <div class="provider-card" id="card-gemini">
+            <span class="provider-icon" style="color:#475569">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+            <div class="provider-title">Gemini Flash</div>
+            <div class="provider-desc">Use your Gemini API key</div>
+          </div>
+          <div class="provider-card" id="card-openai">
+            <span class="provider-icon" style="color:#475569">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="12" cy="12" r="4"/></svg>
+            </span>
+            <div class="provider-title">OpenAI GPT</div>
+            <div class="provider-desc">Use your OpenAI API key</div>
+          </div>
+          <div class="provider-card" id="card-default">
+            <span class="provider-icon" style="color:#475569">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
+            <div class="provider-title">App Default</div>
+            <div class="provider-desc">Use app's built-in AI</div>
+          </div>
+        </div>
+        <div id="api-key-section" style="display:none;margin-bottom:20px" class="anim-fade-in">
+          <label class="form-label">Gemini API Key</label>
+          <input id="api-key-input" class="api-key-input" type="password" placeholder="AIza..." value="AIzaSy••••••••••••••••••••" />
+          <div class="key-note">Your key is used only for this session and never stored.</div>
+        </div>
+        <div id="model-row" style="display:none;margin-bottom:20px" class="model-row">
+          <span style="font-size:12px;color:#475569">Model:</span>
+          <span class="model-badge" id="model-badge-text">gemini-2.0-flash</span>
+        </div>
+        <button id="analyze-btn" class="btn-cosmic continue-btn" style="border-radius:12px;font-family:inherit;opacity:.4;cursor:default" disabled>
+          Analyze Brand
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PHASE 2: EXTRACTOR ==================== -->
+<section id="phase-extractor" class="phase" style="padding:48px 24px">
+  <div style="max-width:1280px;margin:0 auto">
+    <div class="section-header">
+      <div>
+        <div class="phase-bar" style="margin-bottom:12px">
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Setup</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm active"></div><span class="phase-label-sm active">Extract</span></div>
+          <div class="phase-line future"></div>
+          <div class="phase-step"><div class="phase-dot-sm future"></div><span class="phase-label-sm future">Architect</span></div>
+          <div class="phase-line future"></div>
+          <div class="phase-step"><div class="phase-dot-sm future"></div><span class="phase-label-sm future">Write</span></div>
+        </div>
+        <h2 class="section-title">Brand Extraction Complete</h2>
+        <p class="section-sub">We've analyzed <span style="color:#22d3ee">Shaanti</span> and extracted key brand signals.</p>
+      </div>
+      <div class="model-tag">
+        <div class="nav-dot"></div>
+        <span style="font-size:12px;color:#22d3ee;font-weight:500">Gemini Flash · gemini-2.0-flash</span>
+      </div>
+    </div>
+
+    <!-- Info cards -->
+    <div class="info-grid" style="margin-bottom:16px">
+      <!-- Brand Identity -->
+      <div class="glass-panel info-card">
+        <div class="card-icon-row">
+          <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span class="card-title">Brand Identity</span>
+        </div>
+        <div style="font-size:18px;font-weight:700;color:white;margin-bottom:4px">Shaanti</div>
+        <div style="font-size:12px;color:#64748b;margin-bottom:8px;line-height:1.5">AI-powered Ayurvedic wellness that actually works — personalized for your dosha.</div>
+        <div style="font-size:11px;color:#475569;margin-bottom:4px">Brand Voice</div>
+        <div style="font-size:12px;color:#cbd5e1;font-style:italic">Calm, educational, science-meets-tradition</div>
+      </div>
+      <!-- Company Overview -->
+      <div class="glass-panel info-card" style="grid-column:span 2">
+        <div class="card-icon-row">
+          <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="card-title">Company Overview</span>
+        </div>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.7">Shaanti (findshaanti.com) is an AI-powered Ayurvedic wellness platform that identifies your dosha type — Vata, Pitta, or Kapha — and delivers deeply personalized guidance on diet, exercise, sleep, and lifestyle. Owned by Ananta Shakti LLC (California), the platform blends ancient Ayurvedic wisdom with modern machine learning to move beyond one-size-fits-all wellness advice and into truly individualized health transformation.</p>
+      </div>
+    </div>
+
+    <div class="info-grid" style="margin-bottom:16px">
+      <!-- Offerings -->
+      <div class="glass-panel info-card">
+        <div class="card-icon-row">
+          <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span class="card-title">Offerings</span>
+        </div>
+        <div class="tag-cloud">
+          <span class="chip chip-slate">Dosha Assessment</span>
+          <span class="chip chip-slate">Personalized Diet Plans</span>
+          <span class="chip chip-slate">Sleep Guidance</span>
+          <span class="chip chip-slate">Yoga Recommendations</span>
+          <span class="chip chip-slate">Wellness Rituals</span>
+          <span class="chip chip-slate">Chrome Extension</span>
+          <span class="chip chip-slate">Mindfulness Content</span>
+        </div>
+      </div>
+      <!-- Target Audience -->
+      <div class="glass-panel info-card">
+        <div class="card-icon-row">
+          <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="card-title">Target Audience</span>
+        </div>
+        <div class="tag-cloud">
+          <span class="chip chip-teal">Wellness-conscious adults</span>
+          <span class="chip chip-teal">Ayurveda enthusiasts</span>
+          <span class="chip chip-teal">Holistic health seekers</span>
+          <span class="chip chip-teal">Sleep-improvement seekers</span>
+          <span class="chip chip-teal">US-based 25–45 yr olds</span>
+        </div>
+      </div>
+      <!-- Differentiators -->
+      <div class="glass-panel info-card">
+        <div class="card-icon-row">
+          <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="card-title">Differentiators</span>
+        </div>
+        <div class="bullet-list">
+          <div class="bullet-item"><div class="bullet-dot" style="background:#22d3ee"></div>AI + Ayurveda — no other platform combines both at this depth</div>
+          <div class="bullet-item"><div class="bullet-dot" style="background:#22d3ee"></div>Personalized by dosha, not generic wellness tips</div>
+          <div class="bullet-item"><div class="bullet-dot" style="background:#22d3ee"></div>Curated third-party events, classes &amp; products</div>
+          <div class="bullet-item"><div class="bullet-dot" style="background:#22d3ee"></div>Chrome extension for mindfulness moments</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keywords -->
+    <div class="glass-panel info-card" style="margin-bottom:16px">
+      <div class="card-icon-row">
+        <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="card-title">Keyword Signals</span>
+      </div>
+      <div class="tag-cloud">
+        <span class="chip chip-cyan">Ayurvedic wellness</span>
+        <span class="chip chip-cyan">dosha quiz</span>
+        <span class="chip chip-cyan">personalized health</span>
+        <span class="chip chip-cyan">Vata Pitta Kapha</span>
+        <span class="chip chip-cyan">AI wellness app</span>
+        <span class="chip chip-cyan">sleep optimization</span>
+        <span class="chip chip-cyan">holistic lifestyle</span>
+        <span class="chip chip-cyan">mindfulness meditation</span>
+        <span class="chip chip-cyan">Ayurveda diet</span>
+        <span class="chip chip-cyan">yoga for dosha</span>
+        <span class="chip chip-cyan">natural wellness</span>
+        <span class="chip chip-cyan">gut health Ayurveda</span>
+        <span class="chip chip-cyan">stress relief holistic</span>
+        <span class="chip chip-cyan">morning routine Ayurveda</span>
+        <span class="chip chip-cyan">digital detox mindfulness</span>
+      </div>
+    </div>
+
+    <!-- SEO Opportunities -->
+    <div class="glass-panel info-card" style="margin-bottom:24px">
+      <div class="card-icon-row">
+        <svg class="card-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="card-title">SEO Opportunities</span>
+      </div>
+      <div class="bullet-list">
+        <div class="bullet-item"><div class="bullet-dot"></div>High intent: "what is my dosha" (50K+/mo searches, low competition)</div>
+        <div class="bullet-item"><div class="bullet-dot"></div>Rising trend: "AI health personalization" — Q2 2025 search volume +38%</div>
+        <div class="bullet-item"><div class="bullet-dot"></div>Underserved cluster: Ayurvedic sleep hygiene content</div>
+        <div class="bullet-item"><div class="bullet-dot"></div>Seasonal opportunity: Summer Pitta-balance content (peak Jun–Aug)</div>
+      </div>
+    </div>
+
+    <!-- Add keywords -->
+    <div class="glass-panel info-card" style="margin-bottom:20px">
+      <div class="card-icon-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span class="card-title">Add Keywords (Optional)</span>
+      </div>
+      <div class="keyword-row">
+        <input class="kw-input" id="kw-input-val" placeholder="e.g. morning routine Ayurveda" value="" />
+        <button class="kw-btn">Add</button>
+      </div>
+      <div class="tag-cloud" id="user-keywords">
+        <span class="chip chip-amber">summer wellness<span style="margin-left:4px;cursor:pointer">✕</span></span>
+        <span class="chip chip-amber">Pitta season<span style="margin-left:4px;cursor:pointer">✕</span></span>
+      </div>
+    </div>
+
+    <button class="btn-cosmic continue-btn" id="to-architect" style="font-family:inherit;max-width:400px;display:block">
+      Generate Blog Ideas →
+    </button>
+  </div>
+</section>
+
+<!-- ==================== PHASE 3: ARCHITECT ==================== -->
+<section id="phase-architect" class="phase" style="padding:48px 24px">
+  <div style="max-width:1280px;margin:0 auto">
+    <div class="section-header">
+      <div>
+        <div class="phase-bar" style="margin-bottom:12px">
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Setup</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Extract</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm active"></div><span class="phase-label-sm active">Architect</span></div>
+          <div class="phase-line future"></div>
+          <div class="phase-step"><div class="phase-dot-sm future"></div><span class="phase-label-sm future">Write</span></div>
+        </div>
+        <h2 class="section-title">10 Blog Ideas Architected</h2>
+        <p class="section-sub">Select an idea to generate your full SEO article.</p>
+      </div>
+      <div class="model-tag">
+        <div class="nav-dot"></div>
+        <span style="font-size:12px;color:#22d3ee;font-weight:500">Gemini Flash · gemini-2.0-flash</span>
+      </div>
+    </div>
+
+    <div class="idea-grid" id="idea-grid">
+      <!-- Ideas injected by JS -->
+    </div>
+
+    <button class="btn-cosmic continue-btn" id="to-writer" style="font-family:inherit;max-width:400px;display:block;opacity:.4;cursor:default" disabled>
+      Write This Article →
+    </button>
+  </div>
+</section>
+
+<!-- ==================== PHASE 4: WRITER ==================== -->
+<section id="phase-writer" class="phase" style="padding:48px 24px">
+  <div style="max-width:1280px;margin:0 auto">
+    <div class="section-header">
+      <div>
+        <div class="phase-bar" style="margin-bottom:12px">
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Setup</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Extract</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm done"></div><span class="phase-label-sm done">Architect</span></div>
+          <div class="phase-line done"></div>
+          <div class="phase-step"><div class="phase-dot-sm active"></div><span class="phase-label-sm active">Write</span></div>
+        </div>
+        <h2 class="section-title">Article Generated</h2>
+        <p class="section-sub">3,120-word SEO article ready to publish.</p>
+      </div>
+      <div class="model-tag">
+        <div class="nav-dot"></div>
+        <span style="font-size:12px;color:#22d3ee;font-weight:500">Gemini Flash · gemini-2.0-flash</span>
+      </div>
+    </div>
+
+    <!-- Article meta -->
+    <div class="glass-panel info-card" style="margin-bottom:20px">
+      <div style="margin-bottom:16px">
+        <div style="font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Article Title</div>
+        <div style="font-size:20px;font-weight:700;color:white;line-height:1.3">What Is My Dosha? The Complete Beginner's Guide to Ayurvedic Body Types — and How AI Makes It Personal</div>
+      </div>
+      <div class="article-meta">
+        <span class="chip chip-cyan">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:4px"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          dosha quiz
+        </span>
+        <span class="chip chip-slate">Awareness</span>
+        <span class="chip chip-teal">3,120 words</span>
+        <span class="chip chip-slate">/blog/what-is-my-dosha-beginners-guide</span>
+      </div>
+      <!-- SEO / AEO score -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:#64748b">SEO Score</span>
+            <span style="font-size:12px;font-weight:600;color:#22d3ee">92/100</span>
+          </div>
+          <div class="score-bar"><div class="score-fill" style="width:92%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:#64748b">AEO Score</span>
+            <span style="font-size:12px;font-weight:600;color:#22d3ee">88/100</span>
+          </div>
+          <div class="score-bar"><div class="score-fill" style="width:88%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Article body -->
+    <div class="article-body">
+      <p>Every wellness journey starts with a single question that Ayurveda has answered for over 5,000 years: <strong>who are you, really?</strong> Not just your symptoms, not just your fitness goals — but your fundamental nature. Your dosha.</p>
+
+      <h2>What Is a Dosha?</h2>
+      <p>In Ayurvedic medicine, a dosha is your unique biological constitution — the specific blend of the five elements (earth, water, fire, air, space) that governs how your body processes food, handles stress, sleeps, and thrives. There are three primary doshas:</p>
+      <ul>
+        <li><strong>Vata</strong> (Air + Space) — Creative, quick-thinking, light, and prone to anxiety and dry skin when out of balance.</li>
+        <li><strong>Pitta</strong> (Fire + Water) — Driven, sharp, intense, and prone to inflammation and irritability when imbalanced.</li>
+        <li><strong>Kapha</strong> (Earth + Water) — Grounded, nurturing, strong, and prone to weight gain and sluggishness when imbalanced.</li>
+      </ul>
+      <p>Most people are a blend of two doshas with one dominant — called your <em>prakriti</em> or natural constitution.</p>
+
+      <h2>Why Generic Wellness Advice Fails You</h2>
+      <p>The modern wellness industry is built on averages. Average sleep recommendations, average diet macros, average exercise prescriptions. But you are not average. A Vata type who follows Kapha weight-loss advice is heading straight for burnout and anxiety. A Pitta type using Vata calming techniques may find themselves even more restless.</p>
+      <p>This is exactly the gap Shaanti was built to close. By layering AI intelligence on top of your Ayurvedic dosha profile, Shaanti delivers guidance that's calibrated to <em>you</em> — not to a statistical average.</p>
+
+      <h2>How to Discover Your Dosha</h2>
+      <p>Traditional dosha assessment involves a trained Ayurvedic practitioner observing your pulse, skin, eyes, and asking detailed lifestyle questions. Shaanti's AI-powered assessment captures this nuance digitally through a structured, multi-layered questionnaire covering:</p>
+      <ul>
+        <li>Physical characteristics (frame, skin type, hair texture)</li>
+        <li>Mental tendencies (decision-making speed, memory patterns)</li>
+        <li>Sleep and energy rhythms</li>
+        <li>Stress and emotional response patterns</li>
+        <li>Digestive tendencies and food preferences</li>
+      </ul>
+      <p>The result is a personalised dosha profile with percentage breakdowns across all three doshas and a tailored action plan.</p>
+
+      <h2>Ayurveda in 2025: The AI Advantage</h2>
+      <p>Shaanti's platform continuously refines recommendations as you log your daily habits. Unlike a one-time quiz, the AI learns your seasonal fluctuations (your dosha naturally shifts with the seasons), your stress cycles, and your progress — updating your guidance accordingly.</p>
+      <p><strong>Example:</strong> A Pitta-dominant person in summer will receive stronger cooling diet recommendations (cucumber raita, coconut water, mint) and reduced-intensity workout suggestions — because summer is Pitta season and most likely to push you out of balance.</p>
+
+      <h2>Frequently Asked Questions</h2>
+      <h3>Can my dosha change over time?</h3>
+      <p>Your core prakriti (birth constitution) stays the same, but your vikriti (current state) fluctuates with seasons, stress, diet, and lifestyle. Shaanti tracks both.</p>
+      <h3>Is Ayurveda scientifically validated?</h3>
+      <p>Several Ayurvedic principles — including the gut-brain connection, circadian rhythm alignment, and anti-inflammatory diets — have strong support in modern research. Shaanti grounds its recommendations in both traditions.</p>
+      <h3>How is Shaanti different from a generic wellness app?</h3>
+      <p>Shaanti builds your entire wellness plan around your dosha profile rather than applying generic recommendations. The AI personalises every aspect — from which yoga poses suit your constitution to what time of day you should exercise.</p>
+
+      <h2>Start Your Dosha Journey</h2>
+      <p>Understanding your dosha is the first step toward wellness that actually works — for your body, your mind, and your life. Take Shaanti's free dosha assessment at <strong>findshaanti.com</strong> and discover the personalized wellness plan your constitution has been waiting for.</p>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-row">
+      <button class="action-btn primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download Markdown
+      </button>
+      <button class="action-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Article
+      </button>
+      <button class="action-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        View SEO Details
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+// ===== STAR FIELD =====
+(function() {
+  const sf = document.getElementById('stars');
+  const bg = document.createElement('div');
+  bg.style.cssText = 'position:absolute;inset:0;background:#020617';
+  sf.appendChild(bg);
+  // Nebula orbs
+  [
+    { w:600,h:600,top:'-10%',left:'20%',color:'rgba(6,182,212,0.07)',delay:'0s',dur:'18s' },
+    { w:500,h:500,bottom:'10%',right:'15%',color:'rgba(8,145,178,0.06)',delay:'-8s',dur:'24s' },
+    { w:300,h:300,top:'40%',left:'5%',color:'rgba(34,211,238,0.04)',delay:'-12s',dur:'20s' },
+  ].forEach(n => {
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;width:${n.w}px;height:${n.h}px;${n.top?'top:'+n.top+';':''}${n.bottom?'bottom:'+n.bottom+';':''}${n.left?'left:'+n.left+';':''}${n.right?'right:'+n.right+';':''}background:radial-gradient(circle,${n.color} 0%,transparent 70%);animation:nebula-drift ${n.dur} ease-in-out infinite;animation-delay:${n.delay}`;
+    sf.appendChild(el);
+  });
+  // Stars
+  for (let i = 0; i < 160; i++) {
+    const s = document.createElement('div');
+    const x = (((i*7919+1234)%10000)/100).toFixed(2);
+    const y = (((i*6271+5678)%10000)/100).toFixed(2);
+    const size = i%7===0?2:i%3===0?1.5:1;
+    const delay = ((i*0.37)%4).toFixed(2);
+    const dur = (2.5+((i*0.41)%3)).toFixed(2);
+    const opacity = (0.15+((i*0.031)%0.6)).toFixed(2);
+    s.style.cssText = `position:absolute;border-radius:50%;background:white;left:${x}%;top:${y}%;width:${size}px;height:${size}px;opacity:${opacity};animation:twinkle ${dur}s ease-in-out infinite;animation-delay:${delay}s`;
+    sf.appendChild(s);
+  }
+})();
+
+// ===== BLOG IDEAS DATA =====
+const IDEAS = [
+  { n:'01', title:'What Is My Dosha? The Complete Beginner\'s Guide to Ayurvedic Body Types', kw:'dosha quiz', intent:'Informational', funnel:'TOFU', why:'50K+/mo search volume, low KD, perfect brand entry point' },
+  { n:'02', title:'7 Ayurvedic Morning Rituals That Balance Your Dosha All Day Long', kw:'Ayurvedic morning routine', intent:'Informational', funnel:'MOFU', why:'High engagement potential, aligns with Shaanti\'s ritual feature' },
+  { n:'03', title:'Pitta Season Survival Guide: How to Stay Cool and Balanced This Summer', kw:'Pitta dosha summer', intent:'Informational', funnel:'TOFU', why:'Seasonal relevance (June peak), low competition, shareable' },
+  { n:'04', title:'AI vs. Traditional Ayurveda: Why the Future of Wellness Is Personalized', kw:'AI Ayurveda wellness', intent:'Informational', funnel:'TOFU', why:'Builds brand authority, targets tech-curious wellness seekers' },
+  { n:'05', title:'The Vata Sleep Fix: 8 Bedtime Rituals That Finally Quiet a Racing Mind', kw:'Vata sleep problems', intent:'Informational', funnel:'MOFU', why:'High intent, underserved niche, strong dosha-sleep keyword cluster' },
+  { n:'06', title:'Kapha Diet Guide: The Foods That Energize Your Body Type', kw:'Kapha dosha diet', intent:'Commercial', funnel:'MOFU', why:'Product-adjacent, high buyer intent, strong Pinterest/SEO crossover' },
+  { n:'07', title:'How to Know When Your Doshas Are Out of Balance (And What to Do)', kw:'dosha imbalance symptoms', intent:'Informational', funnel:'TOFU', why:'Problem-aware traffic, strong internal linking opportunity' },
+  { n:'08', title:'5 Yoga Poses Every Pitta Type Should Do Before 9 AM', kw:'yoga for Pitta dosha', intent:'Informational', funnel:'MOFU', why:'Blog content signals match; "Seated Torso Circles" already ranking' },
+  { n:'09', title:'The Gut-Dosha Connection: Why Your Digestion Reveals Your Body Type', kw:'Ayurveda gut health', intent:'Informational', funnel:'TOFU', why:'Rising search trend, bridges wellness + Ayurveda audiences' },
+  { n:'10', title:'Digital Detox for Your Dosha: A Personalized Screen-Break Protocol', kw:'digital detox mindfulness', intent:'Informational', funnel:'MOFU', why:'Ties Chrome extension to content; builds mindfulness content cluster' },
+];
+
+// Inject ideas
+const grid = document.getElementById('idea-grid');
+IDEAS.forEach((idea, idx) => {
+  const card = document.createElement('div');
+  card.className = 'idea-card';
+  card.id = 'idea-' + idx;
+  card.innerHTML = `
+    <div class="idea-num">IDEA ${idea.n}</div>
+    <div class="idea-title">${idea.title}</div>
+    <div class="idea-meta">
+      <span class="chip chip-cyan" style="font-size:11px">${idea.kw}</span>
+      <span class="chip chip-slate" style="font-size:11px">${idea.intent}</span>
+      <span class="chip chip-teal" style="font-size:11px">${idea.funnel}</span>
+    </div>
+    <div class="idea-desc">${idea.why}</div>
+  `;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.idea-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    const btn = document.getElementById('to-writer');
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    btn.disabled = false;
+  });
+  grid.appendChild(card);
+});
+
+// ===== DEMO AUTOMATION =====
+const PHASES = {
+  hero: document.getElementById('phase-hero'),
+  extractor: document.getElementById('phase-extractor'),
+  architect: document.getElementById('phase-architect'),
+  writer: document.getElementById('phase-writer'),
+};
+const loadingEl = document.getElementById('loading');
+const urlInput = document.getElementById('url-input');
+const urlCheck = document.getElementById('url-check');
+const cardGemini = document.getElementById('card-gemini');
+const apiSection = document.getElementById('api-key-section');
+const modelRow = document.getElementById('model-row');
+const analyzeBtn = document.getElementById('analyze-btn');
+const navRight = document.getElementById('nav-right');
+
+function showPhase(name) {
+  Object.values(PHASES).forEach(p => p.classList.remove('active'));
+  if (name) PHASES[name].classList.add('active');
+}
+
+function showLoading(phase, cb, delay) {
+  const msgs = [
+    'Scanning destination domain',
+    'Extracting brand signals',
+    'Mapping category language',
+    'Designing ranking architecture',
+    'Building article structure',
+    'Calibrating semantic clusters',
+  ];
+  document.getElementById('loading-phase').textContent = phase;
+  document.getElementById('loading-msg').textContent = msgs[0] + '...';
+  loadingEl.style.display = 'flex';
+  let i = 0;
+  const interval = setInterval(() => {
+    i = (i+1) % msgs.length;
+    document.getElementById('loading-msg').textContent = msgs[i] + '...';
+  }, 800);
+  setTimeout(() => {
+    clearInterval(interval);
+    loadingEl.style.display = 'none';
+    cb();
+  }, delay);
+}
+
+// Typewriter effect
+function typeText(el, text, speed, cb) {
+  el.value = '';
+  let i = 0;
+  const t = setInterval(() => {
+    el.value += text[i++];
+    if (i === text.length) { clearInterval(t); if(cb) cb(); }
+  }, speed);
+}
+
+// ===== SEQUENCE =====
+function runDemo() {
+  // T=0: Show hero, start typing URL after 1s
+  showPhase('hero');
+
+  setTimeout(() => {
+    typeText(urlInput, 'https://findshaanti.com', 60, () => {
+      // URL typed — show check
+      urlCheck.style.display = 'block';
+      setTimeout(() => {
+        // Select Gemini
+        cardGemini.classList.add('selected');
+        apiSection.style.display = 'block';
+        modelRow.style.display = 'flex';
+        analyzeBtn.style.opacity = '1';
+        analyzeBtn.style.cursor = 'pointer';
+        analyzeBtn.disabled = false;
+        navRight.style.display = 'flex';
+
+        setTimeout(() => {
+          // Click Analyze
+          analyzeBtn.style.transform = 'scale(0.97)';
+          setTimeout(() => {
+            analyzeBtn.style.transform = '';
+            showPhase(null);
+            showLoading('Brand Extraction', () => {
+              showPhase('extractor');
+              // After viewing extractor, proceed
+              setTimeout(() => {
+                document.getElementById('to-architect').click();
+              }, 5000);
+            }, 3500);
+          }, 150);
+        }, 1500);
+      }, 800);
+    });
+  }, 1200);
+
+  document.getElementById('to-architect').addEventListener('click', () => {
+    showPhase(null);
+    showLoading('Content Architecture', () => {
+      showPhase('architect');
+      // Auto-select idea 0 then proceed
+      setTimeout(() => {
+        document.getElementById('idea-0').click();
+        setTimeout(() => {
+          document.getElementById('to-writer').click();
+        }, 2000);
+      }, 3000);
+    }, 3000);
+  });
+
+  document.getElementById('to-writer').addEventListener('click', () => {
+    showPhase(null);
+    showLoading('Article Generation', () => {
+      showPhase('writer');
+    }, 4000);
+  });
+}
+
+// Wait for fonts then run
+document.fonts.ready.then(() => setTimeout(runDemo, 500));
+</script>
+</body>
+</html>
